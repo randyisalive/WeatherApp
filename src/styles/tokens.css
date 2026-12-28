@@ -1,0 +1,165 @@
+/* Design System Tokens — Light, Dark, and Dynamic Sky Themes */
+
+:root {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  --transition-fast: 150ms cubic-bezier(0.2, 0, 0, 1);
+  --transition-med: 280ms cubic-bezier(0.2, 0, 0, 1);
+
+  /* Default dark-slate fallback (clear-day dynamic below overrides) */
+  --bg-gradient: linear-gradient(155deg, #1d4ed8 0%, #2563eb 38%, #60a5fa 100%);
+  --bg-orb-1: rgba(254, 240, 138, 0.28);
+  --bg-orb-2: rgba(147, 197, 253, 0.26);
+
+  --surface: rgba(15, 23, 42, 0.24);
+  --surface-strong: rgba(15, 23, 42, 0.36);
+  --surface-hover: rgba(255, 255, 255, 0.14);
+  --surface-border: rgba(255, 255, 255, 0.18);
+  --surface-border-strong: rgba(255, 255, 255, 0.3);
+
+  --text-primary: #ffffff;
+  --text-secondary: rgba(255, 255, 255, 0.8);
+  --text-muted: rgba(255, 255, 255, 0.62);
+
+  --accent: #7dd3fc;
+  --accent-warm: #fbbf24;
+  --accent-rain: #38bdf8;
+  --accent-good: #4ade80;
+  --accent-danger: #f87171;
+
+  --popover-bg: rgba(15, 23, 42, 0.94);
+  --popover-border: rgba(255, 255, 255, 0.16);
+  --popover-text: #f8fafc;
+  --popover-muted: rgba(248, 250, 252, 0.66);
+
+  --shadow-card: 0 18px 45px rgba(2, 6, 23, 0.18);
+  --shadow-popover: 0 24px 60px rgba(2, 6, 23, 0.45);
+  --skeleton-base: rgba(255, 255, 255, 0.12);
+  --skeleton-shine: rgba(255, 255, 255, 0.24);
+}
+
+/* Light theme */
+[data-theme="light"] {
+  --bg-gradient: linear-gradient(160deg, #eff6ff 0%, #e0f2fe 52%, #f8fafc 100%);
+  --bg-orb-1: rgba(251, 191, 36, 0.18);
+  --bg-orb-2: rgba(56, 189, 248, 0.2);
+
+  --surface: rgba(255, 255, 255, 0.72);
+  --surface-strong: rgba(255, 255, 255, 0.9);
+  --surface-hover: rgba(15, 23, 42, 0.06);
+  --surface-border: rgba(15, 23, 42, 0.1);
+  --surface-border-strong: rgba(15, 23, 42, 0.2);
+
+  --text-primary: #0f172a;
+  --text-secondary: rgba(15, 23, 42, 0.78);
+  --text-muted: rgba(15, 23, 42, 0.56);
+
+  --accent: #0284c7;
+  --accent-warm: #d97706;
+  --accent-rain: #0284c7;
+  --accent-good: #16a34a;
+  --accent-danger: #dc2626;
+
+  --popover-bg: rgba(255, 255, 255, 0.98);
+  --popover-border: rgba(15, 23, 42, 0.12);
+  --popover-text: #0f172a;
+  --popover-muted: rgba(15, 23, 42, 0.6);
+
+  --shadow-card: 0 10px 30px rgba(15, 23, 42, 0.06);
+  --shadow-popover: 0 20px 50px rgba(15, 23, 42, 0.16);
+  --skeleton-base: rgba(15, 23, 42, 0.08);
+  --skeleton-shine: rgba(15, 23, 42, 0.14);
+}
+
+/* Dark theme */
+[data-theme="dark"] {
+  --bg-gradient: linear-gradient(155deg, #020617 0%, #0f172a 55%, #1e293b 100%);
+  --bg-orb-1: rgba(56, 189, 248, 0.12);
+  --bg-orb-2: rgba(99, 102, 241, 0.15);
+
+  --surface: rgba(30, 41, 59, 0.56);
+  --surface-strong: rgba(30, 41, 59, 0.78);
+  --surface-hover: rgba(148, 163, 184, 0.14);
+  --surface-border: rgba(148, 163, 184, 0.18);
+  --surface-border-strong: rgba(148, 163, 184, 0.34);
+
+  --text-primary: #f8fafc;
+  --text-secondary: rgba(248, 250, 252, 0.78);
+  --text-muted: rgba(248, 250, 252, 0.55);
+
+  --popover-bg: rgba(15, 23, 42, 0.96);
+  --popover-border: rgba(148, 163, 184, 0.22);
+  --popover-text: #f8fafc;
+  --popover-muted: rgba(248, 250, 252, 0.6);
+}
+
+/* Dynamic Sky Palettes */
+[data-theme="dynamic"][data-sky="clear-day"] {
+  --bg-gradient: linear-gradient(155deg, #0369a1 0%, #0284c7 42%, #38bdf8 100%);
+  --bg-orb-1: rgba(254, 240, 138, 0.34);
+  --bg-orb-2: rgba(186, 230, 253, 0.26);
+}
+
+[data-theme="dynamic"][data-sky="clear-night"] {
+  --bg-gradient: linear-gradient(160deg, #090d24 0%, #111936 52%, #1e2a54 100%);
+  --bg-orb-1: rgba(129, 140, 248, 0.2);
+  --bg-orb-2: rgba(56, 189, 248, 0.14);
+}
+
+[data-theme="dynamic"][data-sky="dawn"] {
+  --bg-gradient: linear-gradient(160deg, #312e81 0%, #7c3aed 38%, #fb923c 100%);
+  --bg-orb-1: rgba(253, 186, 116, 0.32);
+  --bg-orb-2: rgba(196, 181, 253, 0.22);
+}
+
+[data-theme="dynamic"][data-sky="dusk"] {
+  --bg-gradient: linear-gradient(160deg, #1e1b4b 0%, #9d174d 48%, #f97316 100%);
+  --bg-orb-1: rgba(251, 146, 60, 0.34);
+  --bg-orb-2: rgba(244, 114, 182, 0.22);
+}
+
+[data-theme="dynamic"][data-sky="cloudy"] {
+  --bg-gradient: linear-gradient(160deg, #334155 0%, #475569 52%, #64748b 100%);
+  --bg-orb-1: rgba(226, 232, 240, 0.16);
+  --bg-orb-2: rgba(148, 163, 184, 0.2);
+}
+
+[data-theme="dynamic"][data-sky="rain"] {
+  --bg-gradient: linear-gradient(160deg, #0f172a 0%, #1e3a5f 55%, #334155 100%);
+  --bg-orb-1: rgba(56, 189, 248, 0.2);
+  --bg-orb-2: rgba(100, 116, 139, 0.22);
+}
+
+[data-theme="dynamic"][data-sky="storm"] {
+  --bg-gradient: linear-gradient(160deg, #09090b 0%, #1e1b4b 50%, #312e81 100%);
+  --bg-orb-1: rgba(168, 85, 247, 0.22);
+  --bg-orb-2: rgba(56, 189, 248, 0.16);
+}
+
+[data-theme="dynamic"][data-sky="snow"] {
+  --bg-gradient: linear-gradient(160deg, #475569 0%, #64748b 50%, #94a3b8 100%);
+  --bg-orb-1: rgba(241, 245, 249, 0.32);
+  --bg-orb-2: rgba(186, 230, 253, 0.24);
+}
+
+[data-theme="dynamic"][data-sky="fog"] {
+  --bg-gradient: linear-gradient(160deg, #3f4b5b 0%, #5b6978 52%, #7c8b99 100%);
+  --bg-orb-1: rgba(241, 245, 249, 0.2);
+  --bg-orb-2: rgba(203, 213, 225, 0.18);
+}
