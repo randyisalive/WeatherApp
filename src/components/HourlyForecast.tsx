@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
-import { Clock } from "lucide-react";
+import { Box, ButtonBase, Card, CardContent, Stack, Tab, Tabs, Typography } from "@mui/material";
+import { useTheme } from "@mui/material/styles";
+import AccessTimeRoundedIcon from "@mui/icons-material/AccessTimeRounded";
 import type { HourlyPoint, UnitPreferences } from "../types/weather";
 import {
   convertTemperature,
@@ -9,6 +11,7 @@ import {
   formatWind,
 } from "../lib/units";
 import { formatHourLabel } from "../lib/weatherMath";
+import { resolveWeatherTokens, sectionTitleSx } from "../theme/weatherTheme";
 import { WeatherIcon } from "./WeatherIcon";
 
 type MetricTab = "temp" | "precip" | "wind" | "clouds";
@@ -24,6 +27,8 @@ const PAD_X = 16;
 const PAD_Y = 18;
 
 export function HourlyForecast({ hourly, units }: HourlyForecastProps) {
+  const theme = useTheme();
+  const tokens = resolveWeatherTokens(theme);
   const [tab, setTab] = useState<MetricTab>("temp");
   const [selectedIdx, setSelectedIdx] = useState(0);
 
@@ -92,142 +97,236 @@ export function HourlyForecast({ hourly, units }: HourlyForecastProps) {
   };
 
   return (
-    <section className="glass-card" aria-label="48-hour forecast">
-      <div className="section-header">
-        <h2 className="section-title">
-          <Clock size={14} aria-hidden="true" />
-          48-Hour Forecast
-        </h2>
-        <div className="tab-pills" role="tablist" aria-label="Hourly metric">
-          {(
-            [
-              ["temp", "Temp"],
-              ["precip", "Precip"],
-              ["wind", "Wind"],
-              ["clouds", "Clouds"],
-            ] as Array<[MetricTab, string]>
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={tab === key}
-              className={`tab-pill${tab === key ? " is-active" : ""}`}
-              onClick={() => setTab(key)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {activePoint && (
-        <div className="hourly-readout">
-          <span>
-            <strong>{formatHourLabel(activePoint.time, safeIdx === 0)}</strong> —{" "}
-            {activePoint.condition.label}
-          </span>
-          <span style={{ display: "inline-flex", gap: "0.9rem", flexWrap: "wrap" }}>
-            <span>
-              Temp:{" "}
-              <strong>{formatTemperature(activePoint.temperatureC, units.temperature)}</strong>
-            </span>
-            <span>
-              Feels: <strong>{formatTemperature(activePoint.feelsLikeC, units.temperature)}</strong>
-            </span>
-            <span>
-              Rain: <strong>{Math.round(activePoint.precipitationProbabilityPct)}%</strong> (
-              {formatPrecipitation(activePoint.precipitationMm, units.precipitation)})
-            </span>
-            <span>
-              Wind: <strong>{formatWind(activePoint.windSpeedKmh, units.wind)}</strong>
-            </span>
-          </span>
-        </div>
-      )}
-
-      <div className="hourly-chart-wrap">
-        <svg
-          className="hourly-chart-svg"
-          viewBox={`0 0 ${CHART_W} ${CHART_H}`}
-          preserveAspectRatio="none"
-          role="img"
-          aria-label={`48-hour ${tab} trend chart`}
-          onMouseMove={handleSvgPointer}
-          onClick={handleSvgPointer}
+    <Card component="section" aria-label="48-hour forecast">
+      <CardContent sx={{ p: 2.5 }}>
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 1.5,
+            mb: 2,
+            flexWrap: "wrap",
+          }}
         >
-          <defs>
-            <linearGradient id={`hourly-grad-${tab}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={strokeColor} stopOpacity="0.38" />
-              <stop offset="100%" stopColor={strokeColor} stopOpacity="0.02" />
-            </linearGradient>
-          </defs>
-
-          <path d={series.areaPath} fill={`url(#hourly-grad-${tab})`} />
-          <path
-            d={series.linePath}
-            fill="none"
-            stroke={strokeColor}
-            strokeWidth="2.6"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-
-          {selectedPt && (
-            <g>
-              <line
-                x1={selectedPt.x}
-                y1={PAD_Y - 6}
-                x2={selectedPt.x}
-                y2={CHART_H - PAD_Y + 4}
-                stroke="rgba(255,255,255,0.35)"
-                strokeDasharray="3 3"
-                strokeWidth="1.2"
-              />
-              <circle
-                cx={selectedPt.x}
-                cy={selectedPt.y}
-                r="5.5"
-                fill={strokeColor}
-                stroke="#0f172a"
-                strokeWidth="2"
-              />
-            </g>
-          )}
-        </svg>
-      </div>
-
-      <div className="hourly-strip" role="list" aria-label="Hourly timeline">
-        {hourly.map((point, idx) => (
-          <button
-            key={point.time}
-            type="button"
-            role="listitem"
-            className={`hour-item${idx === safeIdx ? " is-selected" : ""}`}
-            onClick={() => setSelectedIdx(idx)}
+          <Typography component="h2" sx={sectionTitleSx(theme)}>
+            <AccessTimeRoundedIcon sx={{ fontSize: 16 }} aria-hidden="true" />
+            48-Hour Forecast
+          </Typography>
+          <Tabs
+            value={tab}
+            onChange={(_, val: MetricTab) => setTab(val)}
+            aria-label="Hourly metric"
+            sx={{
+              minHeight: 32,
+              backgroundColor: tokens.surfaceStrong,
+              border: `1px solid ${tokens.surfaceBorder}`,
+              borderRadius: 999,
+              p: "3px",
+              "& .MuiTabs-indicator": { display: "none" },
+              "& .MuiTab-root": {
+                minHeight: 26,
+                minWidth: "auto",
+                px: 1.5,
+                py: 0.35,
+                fontSize: "0.76rem",
+                fontWeight: 600,
+                textTransform: "none",
+                borderRadius: 999,
+                color: tokens.textSecondary,
+                "&.Mui-selected": {
+                  backgroundColor: tokens.surfaceHover,
+                  color: tokens.textPrimary,
+                  boxShadow: `inset 0 0 0 1px ${tokens.surfaceBorderStrong}`,
+                },
+              },
+            }}
           >
-            <span className="hour-item-time">{formatHourLabel(point.time, idx === 0)}</span>
-            <WeatherIcon
-              category={point.condition.category}
-              isDay={point.condition.isDay}
-              size={28}
-              label={point.condition.label}
+            <Tab value="temp" label="Temp" />
+            <Tab value="precip" label="Precip" />
+            <Tab value="wind" label="Wind" />
+            <Tab value="clouds" label="Clouds" />
+          </Tabs>
+        </Box>
+
+        {activePoint && (
+          <Stack
+            direction="row"
+            sx={{
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 1.5,
+              fontSize: "0.82rem",
+              color: tokens.textSecondary,
+              mb: 1.5,
+            }}
+          >
+            <span>
+              <Box component="strong" sx={{ color: tokens.textPrimary }}>
+                {formatHourLabel(activePoint.time, safeIdx === 0)}
+              </Box>{" "}
+              — {activePoint.condition.label}
+            </span>
+            <Stack direction="row" spacing={1.75} useFlexGap sx={{ flexWrap: "wrap" }}>
+              <span>
+                Temp:{" "}
+                <Box component="strong" sx={{ color: tokens.textPrimary }}>
+                  {formatTemperature(activePoint.temperatureC, units.temperature)}
+                </Box>
+              </span>
+              <span>
+                Feels:{" "}
+                <Box component="strong" sx={{ color: tokens.textPrimary }}>
+                  {formatTemperature(activePoint.feelsLikeC, units.temperature)}
+                </Box>
+              </span>
+              <span>
+                Rain:{" "}
+                <Box component="strong" sx={{ color: tokens.textPrimary }}>
+                  {Math.round(activePoint.precipitationProbabilityPct)}%
+                </Box>{" "}
+                ({formatPrecipitation(activePoint.precipitationMm, units.precipitation)})
+              </span>
+              <span>
+                Wind:{" "}
+                <Box component="strong" sx={{ color: tokens.textPrimary }}>
+                  {formatWind(activePoint.windSpeedKmh, units.wind)}
+                </Box>
+              </span>
+            </Stack>
+          </Stack>
+        )}
+
+        <Box sx={{ position: "relative", width: "100%", mb: 1.5 }}>
+          <Box
+            component="svg"
+            viewBox={`0 0 ${CHART_W} ${CHART_H}`}
+            preserveAspectRatio="none"
+            role="img"
+            aria-label={`48-hour ${tab} trend chart`}
+            onMouseMove={handleSvgPointer}
+            onClick={handleSvgPointer}
+            sx={{ display: "block", width: "100%", height: 138, overflow: "visible" }}
+          >
+            <defs>
+              <linearGradient id={`hourly-grad-${tab}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={strokeColor} stopOpacity="0.38" />
+                <stop offset="100%" stopColor={strokeColor} stopOpacity="0.02" />
+              </linearGradient>
+            </defs>
+
+            <path d={series.areaPath} fill={`url(#hourly-grad-${tab})`} />
+            <path
+              d={series.linePath}
+              fill="none"
+              stroke={strokeColor}
+              strokeWidth="2.6"
+              strokeLinejoin="round"
+              strokeLinecap="round"
             />
-            <span className="hour-item-temp">
-              {tab === "wind"
-                ? formatWind(point.windSpeedKmh, units.wind)
-                : tab === "clouds"
-                  ? `${Math.round(point.cloudCoverPct)}%`
-                  : formatTemperature(point.temperatureC, units.temperature)}
-            </span>
-            <span className="hour-item-precip">
-              {point.precipitationProbabilityPct >= 10
-                ? `${Math.round(point.precipitationProbabilityPct)}%`
-                : ""}
-            </span>
-          </button>
-        ))}
-      </div>
-    </section>
+
+            {selectedPt && (
+              <g>
+                <line
+                  x1={selectedPt.x}
+                  y1={PAD_Y - 6}
+                  x2={selectedPt.x}
+                  y2={CHART_H - PAD_Y + 4}
+                  stroke="rgba(255,255,255,0.35)"
+                  strokeDasharray="3 3"
+                  strokeWidth="1.2"
+                />
+                <circle
+                  cx={selectedPt.x}
+                  cy={selectedPt.y}
+                  r="5.5"
+                  fill={strokeColor}
+                  stroke="#0f172a"
+                  strokeWidth="2"
+                />
+              </g>
+            )}
+          </Box>
+        </Box>
+
+        <Box
+          role="list"
+          aria-label="Hourly timeline"
+          sx={{
+            display: "flex",
+            gap: 1.1,
+            overflowX: "auto",
+            pb: 0.9,
+            scrollSnapType: "x proximity",
+            scrollbarWidth: "thin",
+            scrollbarColor: `${tokens.surfaceBorderStrong} transparent`,
+          }}
+        >
+          {hourly.map((point, idx) => {
+            const isSelected = idx === safeIdx;
+            return (
+              <ButtonBase
+                key={point.time}
+                role="listitem"
+                onClick={() => setSelectedIdx(idx)}
+                sx={{
+                  flex: "0 0 74px",
+                  scrollSnapAlign: "start",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: 0.7,
+                  py: 1.3,
+                  px: 0.8,
+                  borderRadius: "18px",
+                  border: `1px solid ${isSelected ? tokens.surfaceBorderStrong : "transparent"}`,
+                  backgroundColor: isSelected ? tokens.surfaceStrong : "transparent",
+                  color: tokens.textPrimary,
+                  transition: "background-color 150ms ease, border-color 150ms ease",
+                  "&:hover": {
+                    backgroundColor: tokens.surfaceStrong,
+                    borderColor: tokens.surfaceBorderStrong,
+                  },
+                }}
+              >
+                <Typography
+                  component="span"
+                  sx={{ fontSize: "0.76rem", fontWeight: 600, color: tokens.textSecondary }}
+                >
+                  {formatHourLabel(point.time, idx === 0)}
+                </Typography>
+                <WeatherIcon
+                  category={point.condition.category}
+                  isDay={point.condition.isDay}
+                  size={28}
+                  label={point.condition.label}
+                />
+                <Typography component="span" sx={{ fontSize: "0.96rem", fontWeight: 700 }}>
+                  {tab === "wind"
+                    ? formatWind(point.windSpeedKmh, units.wind)
+                    : tab === "clouds"
+                      ? `${Math.round(point.cloudCoverPct)}%`
+                      : formatTemperature(point.temperatureC, units.temperature)}
+                </Typography>
+                <Typography
+                  component="span"
+                  sx={{
+                    fontSize: "0.7rem",
+                    fontWeight: 600,
+                    color: tokens.accentRain,
+                    minHeight: "1em",
+                  }}
+                >
+                  {point.precipitationProbabilityPct >= 10
+                    ? `${Math.round(point.precipitationProbabilityPct)}%`
+                    : ""}
+                </Typography>
+              </ButtonBase>
+            );
+          })}
+        </Box>
+      </CardContent>
+    </Card>
   );
 }

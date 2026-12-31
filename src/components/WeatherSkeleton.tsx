@@ -1,55 +1,94 @@
+import { Box, Card, CardContent, Skeleton, Stack } from "@mui/material";
+
 export function WeatherSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Loading weather forecast" style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
-      <div className="glass-card hero-card">
-        <div>
-          <div className="skeleton" style={{ width: 210, height: 38, marginBottom: 12 }} />
-          <div className="skeleton" style={{ width: 150, height: 18, marginBottom: 24 }} />
-          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <div className="skeleton" style={{ width: 72, height: 72, borderRadius: "50%" }} />
-            <div className="skeleton" style={{ width: 130, height: 68 }} />
-          </div>
-        </div>
-        <div className="hero-pills">
-          <div className="skeleton" style={{ height: 76, borderRadius: 18 }} />
-          <div className="skeleton" style={{ height: 76, borderRadius: 18 }} />
-          <div className="skeleton" style={{ height: 76, borderRadius: 18 }} />
-          <div className="skeleton" style={{ height: 76, borderRadius: 18 }} />
-        </div>
-      </div>
+    <Stack spacing={3} aria-busy="true" aria-label="Loading weather forecast">
+      <Card>
+        <CardContent
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", md: "1.4fr 1fr" },
+            gap: 2.5,
+            alignItems: "center",
+            p: { xs: 2.5, md: "24px 32px" },
+          }}
+        >
+          <Box>
+            <Skeleton variant="rounded" width={210} height={38} sx={{ mb: 1.5 }} />
+            <Skeleton variant="rounded" width={150} height={18} sx={{ mb: 3 }} />
+            <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
+              <Skeleton variant="circular" width={72} height={72} />
+              <Skeleton variant="rounded" width={130} height={68} />
+            </Stack>
+          </Box>
+          <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 1.5 }}>
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <Skeleton key={idx} variant="rounded" height={76} sx={{ borderRadius: "18px" }} />
+            ))}
+          </Box>
+        </CardContent>
+      </Card>
 
-      <div className="dashboard-grid">
-        <div className="dashboard-main">
-          <div className="glass-card">
-            <div className="skeleton" style={{ width: 180, height: 18, marginBottom: 18 }} />
-            <div className="skeleton" style={{ width: "100%", height: 140, marginBottom: 14 }} />
-            <div style={{ display: "flex", gap: 10 }}>
-              {Array.from({ length: 6 }).map((_, idx) => (
-                <div key={idx} className="skeleton" style={{ flex: 1, height: 84, borderRadius: 16 }} />
-              ))}
-            </div>
-          </div>
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", lg: "minmax(0, 1.85fr) minmax(320px, 1fr)" },
+          gap: 2.5,
+          alignItems: "start",
+        }}
+      >
+        <Stack spacing={2.5}>
+          <Card>
+            <CardContent sx={{ p: 2.5 }}>
+              <Skeleton variant="rounded" width={180} height={18} sx={{ mb: 2.25 }} />
+              <Skeleton variant="rounded" width="100%" height={140} sx={{ mb: 1.75 }} />
+              <Stack direction="row" spacing={1.25}>
+                {Array.from({ length: 6 }).map((_, idx) => (
+                  <Skeleton
+                    key={idx}
+                    variant="rounded"
+                    height={84}
+                    sx={{ flex: 1, borderRadius: "16px" }}
+                  />
+                ))}
+              </Stack>
+            </CardContent>
+          </Card>
 
-          <div className="bento-grid">
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "1fr",
+                sm: "repeat(2, minmax(0, 1fr))",
+                md: "repeat(3, minmax(0, 1fr))",
+              },
+              gap: 2,
+            }}
+          >
             {Array.from({ length: 6 }).map((_, idx) => (
-              <div key={idx} className="glass-card">
-                <div className="skeleton" style={{ width: 90, height: 14, marginBottom: 18 }} />
-                <div className="skeleton" style={{ width: 110, height: 34, marginBottom: 12 }} />
-                <div className="skeleton" style={{ width: "100%", height: 60 }} />
-              </div>
+              <Card key={idx}>
+                <CardContent sx={{ p: 2.5 }}>
+                  <Skeleton variant="rounded" width={90} height={14} sx={{ mb: 2.25 }} />
+                  <Skeleton variant="rounded" width={110} height={34} sx={{ mb: 1.5 }} />
+                  <Skeleton variant="rounded" width="100%" height={60} />
+                </CardContent>
+              </Card>
             ))}
-          </div>
-        </div>
+          </Box>
+        </Stack>
 
-        <div className="glass-card">
-          <div className="skeleton" style={{ width: 140, height: 18, marginBottom: 18 }} />
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            {Array.from({ length: 10 }).map((_, idx) => (
-              <div key={idx} className="skeleton" style={{ width: "100%", height: 34 }} />
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
+        <Card>
+          <CardContent sx={{ p: 2.5 }}>
+            <Skeleton variant="rounded" width={140} height={18} sx={{ mb: 2.25 }} />
+            <Stack spacing={1.5}>
+              {Array.from({ length: 10 }).map((_, idx) => (
+                <Skeleton key={idx} variant="rounded" width="100%" height={34} />
+              ))}
+            </Stack>
+          </CardContent>
+        </Card>
+      </Box>
+    </Stack>
   );
 }

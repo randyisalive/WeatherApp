@@ -1,8 +1,15 @@
-# React + Vite
+# Cirrus Weather
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Real-time hyper-local weather dashboard built with React, Vite, TypeScript, TanStack Query, and Material UI (`@mui/material` v9).
 
-Currently, two official plugins are available:
+## Documentation
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- [API & 9Router AI Agent Documentation](./docs/API.md) — `GET /api/current-weather?city=...`, proxy endpoints, schemas, rate limits, deep links, and OpenAI-compatible tool definitions for connecting a 9Router AI agent.
+
+## Scripts
+
+- `npm run dev` — start local Vite dev server (proxies `/9router` to `NINEROUTER_BASE_URL`)
+- `npm run typecheck` — run TypeScript type checking
+- `npm run lint` — run ESLint
+- `npm test` — run Vitest unit and component tests
+- `npm run build` — build production bundle

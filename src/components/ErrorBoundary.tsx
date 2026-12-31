@@ -1,5 +1,9 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { AlertTriangle, RotateCcw } from "lucide-react";
+import { Box, Button, Card, CardContent, Container, CssBaseline, Typography } from "@mui/material";
+import { ThemeProvider } from "@mui/material/styles";
+import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
+import ReplayRoundedIcon from "@mui/icons-material/ReplayRounded";
+import { createWeatherTheme } from "../theme/weatherTheme";
 
 interface Props {
   children: ReactNode;
@@ -9,6 +13,8 @@ interface State {
   hasError: boolean;
   message: string;
 }
+
+const fallbackTheme = createWeatherTheme("dynamic", "clear-day");
 
 export class ErrorBoundary extends Component<Props, State> {
   state: State = { hasError: false, message: "" };
@@ -28,21 +34,48 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="app-shell">
-          <div className="app-container" style={{ paddingTop: "4rem", maxWidth: 560 }}>
-            <div className="glass-card" style={{ textAlign: "center", padding: "2.5rem" }}>
-              <AlertTriangle size={36} style={{ color: "var(--accent-warm)", marginBottom: "1rem" }} />
-              <h1 style={{ margin: "0 0 0.5rem", fontSize: "1.4rem" }}>Something went wrong</h1>
-              <p style={{ color: "var(--text-secondary)", margin: "0 0 1.5rem" }}>
-                {this.state.message}
-              </p>
-              <button type="button" className="icon-btn" onClick={this.handleReset}>
-                <RotateCcw size={15} />
-                Try again
-              </button>
-            </div>
-          </div>
-        </div>
+        <ThemeProvider theme={fallbackTheme}>
+          <CssBaseline />
+          <Box
+            sx={{
+              minHeight: "100vh",
+              background: fallbackTheme.weather.bgGradient,
+              display: "flex",
+              alignItems: "flex-start",
+              pt: 8,
+            }}
+          >
+            <Container maxWidth="sm">
+              <Card>
+                <CardContent sx={{ textAlign: "center", p: 5 }}>
+                  <WarningAmberRoundedIcon
+                    sx={{
+                      fontSize: 40,
+                      color: fallbackTheme.weather.accentWarm,
+                      mb: 2,
+                    }}
+                  />
+                  <Typography variant="h5" component="h1" sx={{ mb: 1, fontWeight: 700 }}>
+                    Something went wrong
+                  </Typography>
+                  <Typography
+                    variant="body2"
+                    sx={{ color: fallbackTheme.weather.textSecondary, mb: 3 }}
+                  >
+                    {this.state.message}
+                  </Typography>
+                  <Button
+                    variant="outlined"
+                    startIcon={<ReplayRoundedIcon />}
+                    onClick={this.handleReset}
+                  >
+                    Try again
+                  </Button>
+                </CardContent>
+              </Card>
+            </Container>
+          </Box>
+        </ThemeProvider>
       );
     }
 
