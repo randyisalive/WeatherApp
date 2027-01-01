@@ -6,14 +6,77 @@ This document describes the weather, geocoding, and AI summary endpoints used by
 
 Cirrus Weather consists of:
 
-1. **Frontend SPA (Vite + React + Material UI)** — Fetches forecasts directly from Open-Meteo (keyless) in the browser and renders shareable location routes (`/weather/:slug`).
-2. **Edge Proxy Functions (`api/`)** — Web Standard Fetch API handlers (Vercel Edge Functions / Cloudflare Workers compatible):
-   - **`GET /api/current-weather`** ([api/current-weather.ts](../api/current-weather.ts)) — **Recommended for 9Router AI agents.** Also mounted automatically in `npm run dev` and `npm run preview` via [vite.config.ts](../vite.config.ts). Resolves `?city=...` or `?lat=...&lon=...` and returns normalized JSON with a ready-to-read `summary` string and `appUrl` deep link.
+1. **Frontend SPA (Vite + React + Material UI)** — Fetches forecasts, geocoding, and 9Router AI briefings through same-origin server-side `/api/*` endpoints by default, and renders shareable location routes (`/weather/:slug`). Set `VITE_DIRECT_FETCH=true` only for static-only hosting (e.g., GitHub Pages).
+2. **Production Node.js Server (`server/index.ts` + `server/apiRouter.ts`)** — Zero-dependency HTTP server bundled to `dist-server/index.mjs` (used in Docker Compose via `npm start`) that serves both the built SPA (`dist/`) and all `/api/*` handlers with gzip compression, security headers, SPA history fallback, and graceful shutdown. The exact same router is mounted in `npm run dev` and `npm run preview` via [vite.config.ts](../vite.config.ts).
+3. **Server-Side API Handlers (`api/`)** — Web Standard Fetch API handlers:
+   - `GET /api/health` ([api/health.ts](../api/health.ts)) — Healthcheck & boolean provider readiness flags (used by Docker Compose).
+   - `GET /api/forecast` ([api/forecast.ts](../api/forecast.ts)) — Server-side Open-Meteo full forecast fetch (14-day + 48h hourly + 4h past) with 5-minute TTL cache and automatic failover to WeatherAPI when `WEATHERAPI_KEY` is set.
+   - `GET /api/geocode` ([api/geocode.ts](../api/geocode.ts)) — Server-side Open-Meteo geocoding proxy with 1-hour TTL cache.
+   - **`GET /api/current-weather`** ([api/current-weather.ts](../api/current-weather.ts)) — **Recommended for 9Router AI agents.** Resolves `?city=...` or `?lat=...&lon=...` and returns normalized JSON with a ready-to-read `summary` string and `appUrl` deep link.
    - `GET /api/weather` ([api/weather.ts](../api/weather.ts)) — Server-side proxy for API-key-protected fallback providers (`weatherapi` and `openweather`).
-   - `POST /api/ai-summary` ([api/ai-summary.ts](../api/ai-summary.ts)) — Server-side proxy to your 9Router OpenAI-compatible gateway (`NINEROUTER_BASE_URL/chat/completions`).
-3. **Upstream Keyless APIs** (used directly by the app):
+   - `GET /api/ai-models` ([api/ai-models.ts](../api/ai-models.ts)) — Server-side proxy to list available 9Router models (`${NINEROUTER_BASE_URL}/models`).
+   - `POST /api/ai-summary` ([api/ai-summary.ts](../api/ai-summary.ts)) — Server-side proxy to your 9Router OpenAI-compatible gateway (`${NINEROUTER_BASE_URL}/chat/completions`).
+4. **Upstream APIs** (called server-side):
    - Open-Meteo Forecast API (`https://api.open-meteo.com/v1/forecast`)
    - Open-Meteo Geocoding API (`https://geocoding-api.open-meteo.com/v1/search`)
+   - Optional WeatherAPI.com / OpenWeatherMap fallbacks
+   - 9Router OpenAI-compatible gateway
+
+---
+
+## 0a. Server-Side App & Health Endpoints
+
+### `GET /api/health`
+
+Source: [api/health.ts](../api/health.ts)
+
+Returns container/server health and boolean configuration flags (never exposes secret values):
+
+```json
+{
+  "status": "ok",
+  "uptimeSec": 42,
+  "timestamp": "2027-01-01T00:00:00.000Z",
+  "providers": {
+    "openMeteo": true,
+    "weatherApi": false,
+    "openWeather": false,
+    "nineRouter": true
+  }
+}
+```
+
+### `GET /api/forecast`
+
+Source: [api/forecast.ts](../api/forecast.ts)
+
+Used by the frontend SPA for full forecast data (14-day daily + 48h hourly + 4h past).
+
+- **Query params:** `lat` (or `latitude`), `lon` (or `longitude`) — required finite coordinates.
+- **Caching:** 5-minute in-memory TTL cache (`X-Cache: HIT|MISS`, `Cache-Control: public, s-maxage=300, stale-while-revalidate=600`).
+- **Failover:** Automatically falls back server-side to WeatherAPI when `WEATHERAPI_KEY` is configured and Open-Meteo fails.
+- **Response:** `{ "provider": "open-meteo" | "weatherapi", "data": { ... } }` with `X-Weather-Provider` header.
+- **Rate limit:** `60` requests per `60s` per client IP.
+
+### `GET /api/geocode`
+
+Source: [api/geocode.ts](../api/geocode.ts)
+
+Used by the frontend location search bar.
+
+- **Query params:** `q` (or `name`, length `2..100`, required), `count` (`1..20`, default `8`), `language` (default `"en"`).
+- **Caching:** 1-hour in-memory TTL cache (`X-Cache: HIT|MISS`, `Cache-Control: public, s-maxage=3600, stale-while-revalidate=86400`).
+- **Response:** `{ "results": [ ... ] }`.
+- **Rate limit:** `60` requests per `60s` per client IP.
+
+### `GET /api/ai-models`
+
+Source: [api/ai-models.ts](../api/ai-models.ts)
+
+Proxies `GET ${NINEROUTER_BASE_URL}/models` using server-side `NINEROUTER_API_KEY` so credentials never reach the browser.
+
+- **Caching:** `Cache-Control: no-store`.
+- **Rate limit:** `30` requests per `60s` per client IP.
 
 ---
 

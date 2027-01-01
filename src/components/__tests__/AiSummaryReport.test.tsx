@@ -115,6 +115,7 @@ function createMemoryStorage(): Storage {
 }
 
 beforeEach(() => {
+  vi.stubEnv("VITE_AI_SUMMARY_AUTO", "false");
   Object.defineProperty(window, "localStorage", {
     value: createMemoryStorage(),
     configurable: true,
@@ -123,6 +124,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });

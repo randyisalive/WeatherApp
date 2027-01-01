@@ -17,11 +17,26 @@ export const config = {
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 20;
+const MAX_RATE_BUCKETS = 1_000;
+const REQUEST_TIMEOUT_MS = 30_000;
 const MAX_CONTEXT_LENGTH = 6_000;
 const ipBuckets = new Map<string, { count: number; resetAt: number }>();
 
+const CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+};
+
 function checkRateLimit(clientKey: string): { allowed: boolean; remaining: number; resetAt: number } {
   const now = Date.now();
+  if (ipBuckets.size > MAX_RATE_BUCKETS) {
+    for (const [key, entry] of ipBuckets.entries()) {
+      if (now >= entry.resetAt) {
+        ipBuckets.delete(key);
+      }
+    }
+  }
   const entry = ipBuckets.get(clientKey);
   if (!entry || now >= entry.resetAt) {
     const resetAt = now + RATE_LIMIT_WINDOW_MS;
@@ -57,10 +72,14 @@ interface SummaryRequestBody {
 }
 
 export default async function handler(request: Request): Promise<Response> {
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: CORS_HEADERS });
+  }
+
   if (request.method !== "POST") {
     return new Response(JSON.stringify({ error: "Method not allowed" }), {
       status: 405,
-      headers: { "Content-Type": "application/json", Allow: "POST" },
+      headers: { "Content-Type": "application/json", Allow: "POST, OPTIONS", ...CORS_HEADERS },
     });
   }
 
@@ -70,6 +89,7 @@ export default async function handler(request: Request): Promise<Response> {
     "anonymous";
   const rate = checkRateLimit(clientIp);
   const rateHeaders = {
+    ...CORS_HEADERS,
     "X-RateLimit-Limit": String(RATE_LIMIT_MAX_REQUESTS),
     "X-RateLimit-Remaining": String(rate.remaining),
     "X-RateLimit-Reset": String(Math.ceil(rate.resetAt / 1000)),
@@ -127,7 +147,11 @@ export default async function handler(request: Request): Promise<Response> {
   const apiKey = getEnv("NINEROUTER_API_KEY")?.trim();
   const requestedModel =
     typeof body.model === "string" && body.model.trim() ? body.model.trim() : "";
-  const model = getEnv("NINEROUTER_MODEL")?.trim() || requestedModel || "default";
+  const envModel = getEnv("NINEROUTER_MODEL")?.trim();
+  const model =
+    requestedModel && requestedModel !== "default"
+      ? requestedModel
+      : envModel || "default";
 
   const system = [
     "You are a precise, practical meteorologist writing a grounded weather briefing.",
@@ -145,10 +169,14 @@ export default async function handler(request: Request): Promise<Response> {
     headers.Authorization = `Bearer ${apiKey}`;
   }
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
   try {
     const upstream = await fetch(`${baseUrl}/chat/completions`, {
       method: "POST",
       headers,
+      signal: controller.signal,
       body: JSON.stringify({
         model,
         temperature: 0.3,
@@ -211,5 +239,7 @@ export default async function handler(request: Request): Promise<Response> {
         ...rateHeaders,
       },
     });
+  } finally {
+    clearTimeout(timer);
   }
 }

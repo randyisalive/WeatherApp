@@ -8,6 +8,10 @@ import type {
 import { calculatePressureTrend } from "../lib/weatherMath";
 import { mapWeatherApiCode, mapWmoCode } from "../lib/wmo";
 
+const API_BASE =
+  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim().replace(/\/+$/, "") || "";
+const USE_DIRECT_FETCH =
+  (import.meta.env.VITE_DIRECT_FETCH as string | undefined)?.trim() === "true";
 const OPEN_METEO_BASE =
   (import.meta.env.VITE_OPEN_METEO_API_URL as string | undefined) || "https://api.open-meteo.com/v1";
 const WEATHER_PROXY_URL = import.meta.env.VITE_WEATHER_PROXY_URL as string | undefined;
@@ -28,7 +32,7 @@ export class WeatherProviderError extends Error {
 
 async function fetchJsonWithTimeout(url: string, provider: string): Promise<unknown> {
   const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timeoutId = globalThis.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
     const response = await fetch(url, {
       signal: controller.signal,
@@ -52,7 +56,7 @@ async function fetchJsonWithTimeout(url: string, provider: string): Promise<unkn
       provider
     );
   } finally {
-    window.clearTimeout(timeoutId);
+    globalThis.clearTimeout(timeoutId);
   }
 }
 
@@ -425,11 +429,52 @@ async function fetchFromWeatherApiProxy(location: Location): Promise<WeatherBund
   return normalizeWeatherApi(raw, location);
 }
 
+async function fetchFromServerForecast(location: Location): Promise<WeatherBundle> {
+  const params = new URLSearchParams({
+    lat: location.lat.toFixed(4),
+    lon: location.lon.toFixed(4),
+  });
+  const raw = await fetchJsonWithTimeout(`${API_BASE}/api/forecast?${params}`, "server-forecast");
+
+  if (raw && typeof raw === "object" && "provider" in raw && "data" in raw) {
+    const envelope = raw as { provider?: unknown; data?: unknown };
+    if (envelope.provider === "open-meteo" && isOpenMeteoResponse(envelope.data)) {
+      return normalizeOpenMeteo(envelope.data, location);
+    }
+    if (
+      envelope.provider === "weatherapi" &&
+      envelope.data &&
+      typeof envelope.data === "object" &&
+      "current" in envelope.data
+    ) {
+      return normalizeWeatherApi(envelope.data as WeatherApiProxyResponse, location);
+    }
+  }
+
+  if (isOpenMeteoResponse(raw)) {
+    return normalizeOpenMeteo(raw, location);
+  }
+
+  throw new WeatherProviderError("Invalid server forecast payload", "server-forecast");
+}
+
 /**
- * Unified multi-provider adapter: queries Open-Meteo first (keyless, 14-day + 48h),
- * and seamlessly fails over to the serverless WeatherAPI proxy when configured.
+ * Unified multi-provider adapter: uses the server-side /api/forecast endpoint by default
+ * (with server-side caching and failover). Set VITE_DIRECT_FETCH=true for static-only
+ * client-side fetching directly from Open-Meteo.
  */
 export async function fetchWeatherBundle(location: Location): Promise<WeatherBundle> {
+  if (!USE_DIRECT_FETCH) {
+    try {
+      return await fetchFromServerForecast(location);
+    } catch (primaryErr) {
+      if (WEATHER_PROXY_URL) {
+        return await fetchFromWeatherApiProxy(location);
+      }
+      throw primaryErr;
+    }
+  }
+
   try {
     return await fetchFromOpenMeteo(location);
   } catch (primaryErr) {

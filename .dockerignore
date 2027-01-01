@@ -1,0 +1,14 @@
+node_modules
+dist
+dist-server
+.git
+.gitignore
+.env
+.env.*
+coverage
+*.log
+.DS_Store
+.agents
+docs
+README.md
+ROADMAP.md

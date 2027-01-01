@@ -21,10 +21,25 @@ export const config = {
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 30;
+const MAX_RATE_BUCKETS = 1_000;
+const REQUEST_TIMEOUT_MS = 10_000;
 const ipBuckets = new Map<string, { count: number; resetAt: number }>();
+
+const CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+};
 
 function checkRateLimit(clientKey: string): { allowed: boolean; remaining: number; resetAt: number } {
   const now = Date.now();
+  if (ipBuckets.size > MAX_RATE_BUCKETS) {
+    for (const [key, entry] of ipBuckets.entries()) {
+      if (now >= entry.resetAt) {
+        ipBuckets.delete(key);
+      }
+    }
+  }
   const entry = ipBuckets.get(clientKey);
   if (!entry || now >= entry.resetAt) {
     const resetAt = now + RATE_LIMIT_WINDOW_MS;
@@ -44,10 +59,14 @@ function getEnv(name: string): string | undefined {
 }
 
 export default async function handler(request: Request): Promise<Response> {
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: CORS_HEADERS });
+  }
+
   if (request.method !== "GET") {
     return new Response(JSON.stringify({ error: "Method not allowed" }), {
       status: 405,
-      headers: { "Content-Type": "application/json", Allow: "GET" },
+      headers: { "Content-Type": "application/json", Allow: "GET, OPTIONS", ...CORS_HEADERS },
     });
   }
 
@@ -57,6 +76,7 @@ export default async function handler(request: Request): Promise<Response> {
     "anonymous";
   const rate = checkRateLimit(clientIp);
   const rateHeaders = {
+    ...CORS_HEADERS,
     "X-RateLimit-Limit": String(RATE_LIMIT_MAX_REQUESTS),
     "X-RateLimit-Remaining": String(rate.remaining),
     "X-RateLimit-Reset": String(Math.ceil(rate.resetAt / 1000)),
@@ -118,8 +138,12 @@ export default async function handler(request: Request): Promise<Response> {
     });
   }
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
   try {
     const upstream = await fetch(upstreamUrl, {
+      signal: controller.signal,
       headers: { Accept: "application/json" },
     });
 
@@ -139,5 +163,7 @@ export default async function handler(request: Request): Promise<Response> {
       status: 502,
       headers: { "Content-Type": "application/json", ...rateHeaders },
     });
+  } finally {
+    clearTimeout(timer);
   }
 }

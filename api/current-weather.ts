@@ -21,6 +21,7 @@ export const config = {
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 60;
+const MAX_RATE_BUCKETS = 1_000;
 const REQUEST_TIMEOUT_MS = 10_000;
 const ipBuckets = new Map<string, { count: number; resetAt: number }>();
 
@@ -87,6 +88,13 @@ function getEnv(name: string): string | undefined {
 
 function checkRateLimit(clientKey: string): { allowed: boolean; remaining: number; resetAt: number } {
   const now = Date.now();
+  if (ipBuckets.size > MAX_RATE_BUCKETS) {
+    for (const [key, entry] of ipBuckets.entries()) {
+      if (now >= entry.resetAt) {
+        ipBuckets.delete(key);
+      }
+    }
+  }
   const entry = ipBuckets.get(clientKey);
   if (!entry || now >= entry.resetAt) {
     const resetAt = now + RATE_LIMIT_WINDOW_MS;
@@ -260,10 +268,14 @@ export default async function handler(request: Request): Promise<Response> {
   const unitsParam = url.searchParams.get("units")?.toLowerCase() === "imperial" ? "imperial" : "metric";
 
   const openMeteoBase = (
-    getEnv("VITE_OPEN_METEO_API_URL") || "https://api.open-meteo.com/v1"
+    getEnv("OPEN_METEO_API_URL") ||
+    getEnv("VITE_OPEN_METEO_API_URL") ||
+    "https://api.open-meteo.com/v1"
   ).replace(/\/+$/, "");
   const geocodingBase = (
-    getEnv("VITE_OPEN_METEO_GEOCODING_URL") || "https://geocoding-api.open-meteo.com/v1"
+    getEnv("OPEN_METEO_GEOCODING_URL") ||
+    getEnv("VITE_OPEN_METEO_GEOCODING_URL") ||
+    "https://geocoding-api.open-meteo.com/v1"
   ).replace(/\/+$/, "");
 
   let location: ResolvedLocation;

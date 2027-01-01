@@ -1,6 +1,10 @@
 import type { Location } from "../types/weather";
 import { slugifyLocation } from "../lib/weatherMath";
 
+const API_BASE =
+  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim().replace(/\/+$/, "") || "";
+const USE_DIRECT_FETCH =
+  (import.meta.env.VITE_DIRECT_FETCH as string | undefined)?.trim() === "true";
 const GEOCODING_BASE =
   (import.meta.env.VITE_OPEN_METEO_GEOCODING_URL as string | undefined) ||
   "https://geocoding-api.open-meteo.com/v1";
@@ -123,14 +127,20 @@ export async function searchLocations(query: string, signal?: AbortSignal): Prom
     return POPULAR_LOCATIONS.filter((l) => l.name.toLowerCase().includes(trimmed.toLowerCase()));
   }
 
-  const params = new URLSearchParams({
-    name: trimmed,
-    count: "8",
-    language: "en",
-    format: "json",
-  });
+  const url = USE_DIRECT_FETCH
+    ? `${GEOCODING_BASE}/search?${new URLSearchParams({
+        name: trimmed,
+        count: "8",
+        language: "en",
+        format: "json",
+      })}`
+    : `${API_BASE}/api/geocode?${new URLSearchParams({
+        q: trimmed,
+        count: "8",
+        language: "en",
+      })}`;
 
-  const response = await fetch(`${GEOCODING_BASE}/search?${params}`, {
+  const response = await fetch(url, {
     signal,
     headers: { Accept: "application/json" },
   });

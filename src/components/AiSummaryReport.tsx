@@ -111,6 +111,7 @@ export function AiSummaryReport({ bundle, units }: AiSummaryReportProps) {
       const list = await fetchNineRouterModels({
         baseUrl: config.baseUrl,
         apiKey: config.apiKey,
+        useServerProxy: config.useServerProxy,
       });
       setModels(list);
       if (list.length > 0) {
@@ -394,8 +395,13 @@ export function AiSummaryReport({ bundle, units }: AiSummaryReportProps) {
                   type="url"
                   fullWidth
                   size="small"
+                  disabled={hasServerProxy && config.useServerProxy}
                   value={config.baseUrl}
-                  placeholder="http://localhost:20128/v1"
+                  placeholder={
+                    hasServerProxy && config.useServerProxy
+                      ? "Managed by server (NINEROUTER_BASE_URL)"
+                      : "http://localhost:20128/v1"
+                  }
                   onChange={(e) => updateConfig({ baseUrl: e.target.value })}
                   sx={inputSx}
                 />
@@ -422,8 +428,13 @@ export function AiSummaryReport({ bundle, units }: AiSummaryReportProps) {
                   type={showApiKey ? "text" : "password"}
                   fullWidth
                   size="small"
+                  disabled={hasServerProxy && config.useServerProxy}
                   value={config.apiKey}
-                  placeholder="sk-..."
+                  placeholder={
+                    hasServerProxy && config.useServerProxy
+                      ? "Managed by server (NINEROUTER_API_KEY)"
+                      : "sk-..."
+                  }
                   onChange={(e) => updateConfig({ apiKey: e.target.value })}
                   slotProps={{
                     htmlInput: { autoComplete: "off" },
@@ -432,6 +443,7 @@ export function AiSummaryReport({ bundle, units }: AiSummaryReportProps) {
                         <InputAdornment position="end">
                           <IconButton
                             size="small"
+                            disabled={hasServerProxy && config.useServerProxy}
                             onClick={() => setShowApiKey((prev) => !prev)}
                             aria-label={showApiKey ? "Hide API key" : "Show API key"}
                             sx={{ color: tokens.textMuted, "&:hover": { color: tokens.textPrimary } }}
@@ -492,6 +504,20 @@ export function AiSummaryReport({ bundle, units }: AiSummaryReportProps) {
                 </Stack>
               </Box>
             </Box>
+
+            {hasServerProxy && config.useServerProxy && (
+              <Typography sx={{ fontSize: "0.78rem", color: tokens.textMuted }}>
+                Endpoint URL and API key are configured server-side via{" "}
+                <Box component="span" sx={{ fontFamily: MONO_FONT }}>
+                  NINEROUTER_BASE_URL
+                </Box>{" "}
+                and{" "}
+                <Box component="span" sx={{ fontFamily: MONO_FONT }}>
+                  NINEROUTER_API_KEY
+                </Box>
+                .
+              </Typography>
+            )}
 
             {modelsFeedback && (
               <Typography

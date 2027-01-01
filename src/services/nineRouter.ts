@@ -17,10 +17,25 @@ import {
   formatWind,
 } from "../lib/units";
 
+const API_BASE =
+  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim().replace(/\/+$/, "") || "";
+const USE_DIRECT_FETCH =
+  (import.meta.env.VITE_DIRECT_FETCH as string | undefined)?.trim() === "true";
+
 export const DEFAULT_NINEROUTER_BASE_URL = "http://localhost:20128/v1";
 export const DEFAULT_NINEROUTER_MODEL = "default";
-export const AI_SUMMARY_PROXY_URL =
+
+const explicitSummaryProxyUrl =
   (import.meta.env.VITE_AI_SUMMARY_PROXY_URL as string | undefined)?.trim() || "";
+export const AI_SUMMARY_PROXY_URL =
+  explicitSummaryProxyUrl ||
+  (import.meta.env.MODE !== "test" && !USE_DIRECT_FETCH ? `${API_BASE}/api/ai-summary` : "");
+
+const explicitModelsProxyUrl =
+  (import.meta.env.VITE_AI_MODELS_PROXY_URL as string | undefined)?.trim() || "";
+export const AI_MODELS_PROXY_URL =
+  explicitModelsProxyUrl ||
+  (AI_SUMMARY_PROXY_URL ? AI_SUMMARY_PROXY_URL.replace(/\/ai-summary\/?$/, "/ai-models") : "");
 
 const MODELS_TIMEOUT_MS = 10_000;
 const SUMMARY_TIMEOUT_MS = 30_000;
@@ -392,17 +407,21 @@ interface OpenAiModelsResponse {
 }
 
 export async function fetchNineRouterModels(
-  config: Pick<NineRouterConfig, "baseUrl" | "apiKey">,
+  config: Pick<NineRouterConfig, "baseUrl" | "apiKey"> & { useServerProxy?: boolean },
   signal?: AbortSignal
 ): Promise<NineRouterModel[]> {
-  const effectiveBase = resolveEffectiveBaseUrl(config.baseUrl);
-  const url = `${effectiveBase}/models`;
+  const useProxy = Boolean(config.useServerProxy && AI_MODELS_PROXY_URL);
+  const effectiveBase = useProxy ? AI_MODELS_PROXY_URL : resolveEffectiveBaseUrl(config.baseUrl);
+  const url = useProxy ? AI_MODELS_PROXY_URL : `${effectiveBase}/models`;
+  const headers: Record<string, string> = useProxy
+    ? { Accept: "application/json" }
+    : buildAuthHeaders(config.apiKey);
   const { controller, cleanup, didTimeout } = createTimeoutController(MODELS_TIMEOUT_MS, signal);
 
   try {
     const response = await fetch(url, {
       method: "GET",
-      headers: buildAuthHeaders(config.apiKey),
+      headers,
       signal: controller.signal,
     });
 

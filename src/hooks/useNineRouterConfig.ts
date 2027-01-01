@@ -6,7 +6,8 @@ import {
   DEFAULT_NINEROUTER_MODEL,
 } from "../services/nineRouter";
 
-const STORAGE_KEY = "weatherapp.ninerouter.v1";
+const STORAGE_KEY = "weatherapp.ninerouter.v2";
+const LEGACY_STORAGE_KEY = "weatherapp.ninerouter.v1";
 
 function isReportStyle(value: unknown): value is ReportStyle {
   return value === "concise" || value === "detailed" || value === "travel";
@@ -32,8 +33,10 @@ function readStoredConfig(): NineRouterConfig {
   const defaults = getDefaultNineRouterConfig();
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaults;
-    const parsed: unknown = JSON.parse(raw);
+    const legacyRaw = !raw ? window.localStorage.getItem(LEGACY_STORAGE_KEY) : null;
+    const sourceRaw = raw ?? legacyRaw;
+    if (!sourceRaw) return defaults;
+    const parsed: unknown = JSON.parse(sourceRaw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return defaults;
     }
@@ -52,7 +55,7 @@ function readStoredConfig(): NineRouterConfig {
       autoGenerate:
         typeof obj.autoGenerate === "boolean" ? obj.autoGenerate : defaults.autoGenerate,
       useServerProxy:
-        typeof obj.useServerProxy === "boolean" && AI_SUMMARY_PROXY_URL
+        raw && typeof obj.useServerProxy === "boolean" && AI_SUMMARY_PROXY_URL
           ? obj.useServerProxy
           : defaults.useServerProxy,
     };

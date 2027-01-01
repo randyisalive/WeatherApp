@@ -2,46 +2,27 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
-import currentWeatherHandler from "./api/current-weather";
+import { dispatchNodeApiRequest } from "./server/apiRouter";
 
-function currentWeatherApiPlugin(): Plugin {
+function apiRoutesPlugin(): Plugin {
   const mount = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
-    const rawUrl = req.url ?? "";
-    if (!rawUrl.startsWith("/api/current-weather")) {
-      next();
-      return;
-    }
-
-    const host = req.headers.host ?? "localhost:5173";
-    const headers = new Headers();
-    for (const [key, value] of Object.entries(req.headers)) {
-      if (typeof value === "string") headers.set(key, value);
-      else if (Array.isArray(value)) headers.set(key, value.join(", "));
-    }
-
-    const webRequest = new Request(`http://${host}${rawUrl}`, {
-      method: req.method ?? "GET",
-      headers,
-    });
-
-    currentWeatherHandler(webRequest)
-      .then(async (webResponse) => {
-        res.statusCode = webResponse.status;
-        webResponse.headers.forEach((value, key) => {
-          res.setHeader(key, value);
-        });
-        const body = await webResponse.text();
-        res.end(body);
+    dispatchNodeApiRequest(req, res)
+      .then((handled) => {
+        if (!handled) next();
       })
       .catch(() => {
-        res.statusCode = 500;
-        res.setHeader("Content-Type", "application/json");
-        res.end(JSON.stringify({ error: "Internal server error" }));
+        if (!res.headersSent) {
+          res.statusCode = 500;
+          res.setHeader("Content-Type", "application/json");
+          res.end(JSON.stringify({ error: "Internal server error" }));
+        } else {
+          res.end();
+        }
       });
   };
 
   return {
-    name: "cirrus-current-weather-api",
+    name: "cirrus-api-routes",
     configureServer(server) {
       server.middlewares.use(mount);
     },
@@ -53,13 +34,21 @@ function currentWeatherApiPlugin(): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, ".", "");
+  if (mode !== "test") {
+    for (const [key, value] of Object.entries(env)) {
+      if (process.env[key] === undefined) {
+        process.env[key] = value;
+      }
+    }
+  }
+
   const nineRouterOrigin = (env.NINEROUTER_BASE_URL || "http://localhost:20128").replace(
     /\/v1\/?$/,
     ""
   );
 
   return {
-    plugins: [react(), currentWeatherApiPlugin()],
+    plugins: [react(), apiRoutesPlugin()],
     server: {
       proxy: {
         "/9router": {
